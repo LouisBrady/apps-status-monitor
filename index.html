@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>App Support Monitoring</title>
+<style>
+  :root {
+    --green: #31953E;
+    --green-bg-1: #eaf6ec;
+    --green-bg-2: #d3ecd8;
+    --orange: #d97706;
+    --orange-bg-1: #fff7e6;
+    --orange-bg-2: #ffe8bf;
+    --red: #dc2626;
+    --red-bg-1: #fdecec;
+    --red-bg-2: #fbd0d0;
+    --text-dark: #1a1a1a;
+    --accent: var(--green);
+    --bg-1: var(--green-bg-1);
+    --bg-2: var(--green-bg-2);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    width: 100vw;
+    background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    transition: background 0.8s ease;
+    position: relative;
+  }
+
+  /* Top-left corner badge, scaled for a wall display */
+  .badge {
+    position: fixed;
+    top: 5vh;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(16px, 1.6vw, 26px);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(255,255,255,0.55);
+    padding: 0.6em 1.6em;
+    border-radius: 999px;
+    transition: color 0.8s ease;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.05);
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    width: 100%;
+    padding: 0 4vw;
+  }
+
+  .status-emoji {
+    font-size: clamp(80px, 14vw, 220px);
+    line-height: 1;
+    margin-bottom: 0.15em;
+    filter: drop-shadow(0 8px 20px rgba(0,0,0,0.08));
+    transition: transform 0.3s ease;
+  }
+
+  .severity-tag {
+    display: inline-block;
+    font-size: clamp(13px, 1.2vw, 20px);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #fff;
+    background: var(--accent);
+    padding: 0.3em 1em;
+    border-radius: 6px;
+    margin-bottom: 0.6em;
+    transition: background-color 0.8s ease;
+  }
+
+  .severity-tag.hidden {
+    display: none;
+  }
+
+  h1 {
+    margin: 0 0 0.3em 0;
+    font-size: clamp(32px, 5vw, 76px);
+    font-weight: 800;
+    color: var(--text-dark);
+    line-height: 1.1;
+  }
+
+  p.desc {
+    margin: 0;
+    font-size: clamp(18px, 2vw, 34px);
+    color: #444;
+    max-width: 60vw;
+  }
+
+  .subtext-wrap {
+    height: 2.6em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 0.6em;
+  }
+
+  p.subtext {
+    margin: 0;
+    font-size: clamp(15px, 1.5vw, 26px);
+    color: #777;
+    font-style: italic;
+    max-width: 55vw;
+    opacity: 1;
+    transition: opacity 0.5s ease;
+  }
+
+  p.subtext.fade {
+    opacity: 0;
+  }
+
+  .updated {
+    position: fixed;
+    bottom: 4vh;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: clamp(12px, 1vw, 18px);
+    color: #999;
+    letter-spacing: 0.03em;
+  }
+
+  .clock {
+    position: fixed;
+    top: 5vh;
+    right: 5vw;
+    font-size: clamp(16px, 1.6vw, 28px);
+    font-weight: 600;
+    color: #888;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Hidden trigger: an invisible button tucked in the corner.
+     Click it to cycle through statuses. Not linked from anywhere,
+     not announced visually beyond a faint presence. */
+  #secretTrigger {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    width: 48px;
+    height: 48px;
+    background: transparent;
+    border: none;
+    cursor: default;
+    opacity: 0;
+  }
+
+  body.orange { --accent: var(--orange); --bg-1: var(--orange-bg-1); --bg-2: var(--orange-bg-2); }
+  body.red { --accent: var(--red); --bg-1: var(--red-bg-1); --bg-2: var(--red-bg-2); }
+</style>
+</head>
+<body>
+
+  <div class="badge">App Support Monitoring</div>
+  <div class="clock" id="clock"></div>
+
+  <div class="content">
+    <div class="status-emoji" id="statusEmoji">✅</div>
+    <div class="severity-tag hidden" id="severityTag"></div>
+    <h1 id="statusTitle">All Systems Green (Like Our Logo)</h1>
+    <p class="desc" id="statusDesc">Nothing to see here. The apps are behaving themselves for once.</p>
+    <div class="subtext-wrap">
+      <p class="subtext" id="statusSubtext">Go on, have a cup of tea. You've earned it.</p>
+    </div>
+  </div>
+
+  <div class="updated" id="statusUpdated">Last updated: just now</div>
+
+  <!-- Hidden trigger, no visible label, no hover state -->
+  <button id="secretTrigger" aria-hidden="true" tabindex="-1"></button>
+
+  <script>
+    const states = [
+      {
+        cls: '',
+        emoji: '✅',
+        severity: '',
+        title: 'All Systems Green (Like Our Logo)',
+        desc: 'Nothing to see here. The apps are behaving themselves for once.',
+        jokes: [
+          "Go on, have a cup of tea. You've earned it.",
+          "Uptime so good, even the intern is bored.",
+          "Green across the board. Someone alert the framers."
+        ]
+      },
+      {
+        cls: 'orange',
+        emoji: '⚠️',
+        severity: 'P2',
+        title: 'Things Are a Bit Sus 🕵️',
+        desc: "One of the apps is having a moment. We're giving it a stern talking to.",
+        jokes: [
+          "Kettle can wait. Eyes on the screen.",
+          "It's not a fire. It's more of a... spicy warmth.",
+          "We've seen worse. We've also seen better. This is fine-ish."
+        ]
+      },
+      {
+        cls: 'red',
+        emoji: '🔥',
+        severity: 'P1',
+        title: "Houston, We Have a Situation 🚨",
+        desc: "Something is properly on fire. Metaphorically. Probably. All hands on deck.",
+        jokes: [
+          "This is not a drill. Well, actually, please double check.",
+          "Somewhere, a server is crying. We are too, a little.",
+          "Coffee's on. This one might take a while."
+        ]
+      }
+    ];
+
+    let currentIndex = 0;
+    let jokeIndex = 0;
+    let jokeTimer = null;
+
+    const body = document.body;
+    const emojiEl = document.getElementById('statusEmoji');
+    const severityTag = document.getElementById('severityTag');
+    const title = document.getElementById('statusTitle');
+    const desc = document.getElementById('statusDesc');
+    const subtext = document.getElementById('statusSubtext');
+    const updated = document.getElementById('statusUpdated');
+    const trigger = document.getElementById('secretTrigger');
+    const clockEl = document.getElementById('clock');
+
+    function rotateJoke() {
+      const state = states[currentIndex];
+      subtext.classList.add('fade');
+      setTimeout(() => {
+        jokeIndex = (jokeIndex + 1) % state.jokes.length;
+        subtext.textContent = state.jokes[jokeIndex];
+        subtext.classList.remove('fade');
+      }, 500);
+    }
+
+    function startJokeRotation() {
+      if (jokeTimer) clearInterval(jokeTimer);
+      jokeTimer = setInterval(rotateJoke, 6000);
+    }
+
+    function applyState(index) {
+      const state = states[index];
+      body.classList.remove('orange', 'red');
+      if (state.cls) body.classList.add(state.cls);
+      emojiEl.textContent = state.emoji;
+      if (state.severity) {
+        severityTag.textContent = state.severity;
+        severityTag.classList.remove('hidden');
+      } else {
+        severityTag.classList.add('hidden');
+      }
+      title.textContent = state.title;
+      desc.textContent = state.desc;
+      jokeIndex = 0;
+      subtext.classList.remove('fade');
+      subtext.textContent = state.jokes[0];
+      updated.textContent = 'Last updated: ' + new Date().toLocaleString();
+      startJokeRotation();
+    }
+
+    trigger.addEventListener('click', () => {
+      currentIndex = (currentIndex + 1) % states.length;
+      applyState(currentIndex);
+    });
+
+    function updateClock() {
+      const now = new Date();
+      clockEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000 * 15);
+
+    applyState(0);
+  </script>
+
+</body>
+</html>
