@@ -104,6 +104,12 @@
     font-weight: 800;
     color: var(--text-dark);
     line-height: 1.1;
+    opacity: 1;
+    transition: opacity 0.5s ease;
+  }
+
+  h1.fade {
+    opacity: 0;
   }
 
   p.desc {
@@ -212,7 +218,7 @@
         cls: 'orange',
         emoji: '⚠️',
         severity: 'P2',
-        title: 'Things Are a Bit Sus 🕵️',
+        title: ['A Bit Under the Weather 🌦️', 'Slightly Off Its Game 🎯'],
         desc: "One of the apps is having a moment. We're giving it a stern talking to.",
         jokes: [
           "Kettle can wait. Eyes on the screen.",
@@ -248,13 +254,23 @@
     const trigger = document.getElementById('secretTrigger');
     const clockEl = document.getElementById('clock');
 
+    function getTitleText(state, index) {
+      if (Array.isArray(state.title)) {
+        return state.title[index % state.title.length];
+      }
+      return state.title;
+    }
+
     function rotateJoke() {
       const state = states[currentIndex];
       subtext.classList.add('fade');
+      title.classList.add('fade');
       setTimeout(() => {
         jokeIndex = (jokeIndex + 1) % state.jokes.length;
         subtext.textContent = state.jokes[jokeIndex];
+        title.textContent = getTitleText(state, jokeIndex);
         subtext.classList.remove('fade');
+        title.classList.remove('fade');
       }, 500);
     }
 
@@ -274,7 +290,7 @@
       } else {
         severityTag.classList.add('hidden');
       }
-      title.textContent = state.title;
+      title.textContent = getTitleText(state, 0);
       desc.textContent = state.desc;
       jokeIndex = 0;
       subtext.classList.remove('fade');
